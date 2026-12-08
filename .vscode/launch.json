@@ -15,8 +15,15 @@
                 "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
             },
             "env": {
-                "ASPNETCORE_ENVIRONMENT": "Development"
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "ASPNETCORE_URLS": "http://localhost:5271"
             }
+        },
+        {
+            "name": "Backend (CLI)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "dotnet run --project \"${workspaceFolder}/Backend/StoreExplorer.Backend.csproj\""
         },
         {
             "name": "MAUI App (Windows)",
@@ -33,6 +40,15 @@
             "type": "node-terminal",
             "request": "launch",
             "command": "dotnet run --project \"${workspaceFolder}/StoreExplorer.csproj\" -f net10.0-maccatalyst"
+        },
+        {
+            "name": "MAUI App (Android CLI)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "adb reverse tcp:5271 tcp:5271; dotnet build \"${workspaceFolder}/StoreExplorer.csproj\" -t:Run -f net10.0-android",
+            "osx": {
+                "command": "export PATH=\"$HOME/Library/Android/sdk/platform-tools:$PATH\"; adb reverse tcp:5271 tcp:5271; dotnet build \"${workspaceFolder}/StoreExplorer.csproj\" -t:Run -f net10.0-android"
+            }
         }
     ],
     "compounds": [
@@ -48,6 +64,13 @@
             "configurations": [
                 "Backend (.NET Core)",
                 "MAUI App (macOS Catalyst CLI)"
+            ]
+        },
+        {
+            "name": "Launch Backend + MAUI App (Android)",
+            "configurations": [
+                "Backend (CLI)",
+                "MAUI App (Android CLI)"
             ]
         }
     ]

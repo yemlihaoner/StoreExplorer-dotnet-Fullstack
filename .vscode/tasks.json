@@ -4,7 +4,7 @@
         {
             "label": "build-backend",
             "command": "dotnet",
-            "type": "process",
+            "type": "shell",
             "args": [
                 "build",
                 "${workspaceFolder}/Backend/StoreExplorer.Backend.csproj"
@@ -14,7 +14,7 @@
         {
             "label": "build-app-windows",
             "command": "dotnet",
-            "type": "process",
+            "type": "shell",
             "args": [
                 "build",
                 "${workspaceFolder}/StoreExplorer.csproj",
@@ -24,9 +24,21 @@
             "problemMatcher": "$msCompile"
         },
         {
+            "label": "build-app-android",
+            "command": "dotnet",
+            "type": "shell",
+            "args": [
+                "build",
+                "${workspaceFolder}/StoreExplorer.csproj",
+                "-f",
+                "net10.0-android"
+            ],
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "build-app",
             "command": "dotnet",
-            "type": "process",
+            "type": "shell",
             "args": [
                 "build",
                 "${workspaceFolder}/StoreExplorer.csproj"

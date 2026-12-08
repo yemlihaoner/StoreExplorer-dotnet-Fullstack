@@ -43,6 +43,14 @@ namespace Microsoft.Maui.Devices
     public static class DeviceInfo
     {
         public static DevicePlatform Platform { get; set; } = DevicePlatform.Unknown;
+        public static DeviceType DeviceType { get; set; } = DeviceType.Unknown;
+    }
+
+    public enum DeviceType
+    {
+        Unknown = 0,
+        Physical = 1,
+        Virtual = 2
     }
 
     public struct DevicePlatform
