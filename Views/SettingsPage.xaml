@@ -1,30 +1,74 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:StoreExplorer.ViewModels"
+             xmlns:models="clr-namespace:StoreExplorer.Models"
              x:Class="StoreExplorer.Views.SettingsPage"
+             x:DataType="vm:SettingsPageViewModel"
              Title="Settings"
              SafeAreaEdges="None"
              BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource OffBlack}}">
     <ScrollView>
         <VerticalStackLayout SafeAreaEdges="None" Padding="16" Spacing="12">
             <Label Text="Security Settings" FontSize="24" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
-            <Label Text="Change your account password." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+            <Label Text="Change your account password or manage passkeys." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
 
             <VerticalStackLayout Spacing="8" IsVisible="{Binding IsAuthenticated}">
                 <Entry Placeholder="Current password" IsPassword="True" Text="{Binding CurrentPassword}" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
-                <Entry Placeholder="New password" IsPassword="True" Text="{Binding NewPassword}"  TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
-                <Button Text="Update Password" Command="{Binding ChangePasswordCommand}" BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}" />
+                <Entry Placeholder="New password" IsPassword="True" Text="{Binding NewPassword}" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
+                <Button Text="Update Password" Command="{Binding ChangePasswordCommand}" MinimumHeightRequest="44" BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}" />
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="8" IsVisible="{Binding IsAuthenticated, Converter={StaticResource InverseBoolConverter}}">
-                <Label Text="You are not signed in. Sign in to change your password." TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                <Label Text="You are not signed in. Sign in to change your password or register a passkey." TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                    <Button Text="Login" Command="{Binding NavigateToLoginCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
-                    <Button Grid.Column="1" Text="Sign Up" Command="{Binding NavigateToSignUpCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
+                    <Button Text="Login" Command="{Binding NavigateToLoginCommand}" MinimumHeightRequest="44" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="White" />
+                    <Button Grid.Column="1" Text="Sign Up" Command="{Binding NavigateToSignUpCommand}" MinimumHeightRequest="44" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="White" />
                 </Grid>
             </VerticalStackLayout>
             <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             <Label Text="{Binding StatusMessage}" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+
+            <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}" IsVisible="{Binding IsAuthenticated}" />
+
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsAuthenticated}">
+                <Label Text="Passkeys" FontSize="20" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
+                <Label Text="Sign in faster with a passkey stored securely on this device." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                <Button Text="Register Passkey on This Device"
+                        Command="{Binding RegisterPasskeyCommand}"
+                        MinimumHeightRequest="44"
+                        BackgroundColor="{StaticResource SecondaryBrush}"
+                        TextColor="White" />
+                <Label Text="{Binding PasskeyStatusMessage}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Passkeys}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:PasskeySummaryDto">
+                            <Border StrokeShape="RoundRectangle 14"
+                                    StrokeThickness="1"
+                                    Stroke="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource Gray900}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource Black}}"
+                                    Padding="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding DeviceName}" FontAttributes="Bold" FontSize="14" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
+                                        <Label Text="{Binding CreatedAtUtc, StringFormat='Added: {0:g} UTC'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1"
+                                            Text="Remove"
+                                            FontSize="12"
+                                            MinimumHeightRequest="40"
+                                            Padding="12,6"
+                                            Command="{Binding RemovePasskeyCommand, Source={RelativeSource AncestorType={x:Type vm:SettingsPageViewModel}}, x:DataType=vm:SettingsPageViewModel}"
+                                            CommandParameter="{Binding}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}"
+                                            TextColor="{AppThemeBinding Light={StaticResource Magenta}, Dark={StaticResource Gray200}}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
 
             <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}" />
 

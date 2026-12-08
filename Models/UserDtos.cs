@@ -47,3 +47,39 @@ public sealed record ResetPasswordRequest(
     string Email,
     string Code,
     string NewPassword);
+
+public sealed record PasskeySummaryDto(
+    string CredentialId,
+    string DeviceName,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? LastUsedAtUtc);
+
+public sealed record PasskeyRegisterOptionsResponse(
+    string ChallengeId,
+    string ChallengeBase64,
+    string RpId,
+    string UserId,
+    string Email,
+    string UserName);
+
+public sealed record PasskeyRegisterVerifyRequest(
+    string CredentialId,
+    string DeviceName,
+    string PublicKeySpkiBase64,
+    string ChallengeId,
+    string SignatureBase64);
+
+public sealed record PasskeyLoginOptionsRequest(
+    string? Email,
+    string? CredentialId);
+
+public sealed record PasskeyLoginOptionsResponse(
+    string ChallengeId,
+    string ChallengeBase64,
+    string RpId,
+    IReadOnlyList<string> AllowedCredentialIds);
+
+public sealed record PasskeyLoginVerifyRequest(
+    string CredentialId,
+    string ChallengeId,
+    string SignatureBase64);

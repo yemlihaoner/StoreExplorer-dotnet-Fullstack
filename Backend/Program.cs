@@ -156,6 +156,81 @@ app.MapPost("/api/auth/reset-password", (ResetPasswordRequest request, UserAccou
     return Results.Ok(new { message = "Password has been reset successfully." });
 });
 
+app.MapPost("/api/auth/passkey/register/options", (ClaimsPrincipal principal, UserAccountService accounts) =>
+{
+    var userId = GetUserId(principal);
+    if (userId is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    var options = accounts.CreatePasskeyRegistrationOptions(userId.Value);
+    return options is null ? Results.NotFound() : Results.Ok(options);
+}).RequireAuthorization();
+
+app.MapPost("/api/auth/passkey/register/verify", (ClaimsPrincipal principal, PasskeyRegisterVerifyRequest request, UserAccountService accounts) =>
+{
+    var userId = GetUserId(principal);
+    if (userId is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    var result = accounts.VerifyAndRegisterPasskey(userId.Value, request);
+    if (!result.IsSuccess || result.Passkey is null)
+    {
+        return Results.BadRequest(new { error = result.Error });
+    }
+
+    return Results.Ok(result.Passkey);
+}).RequireAuthorization();
+
+app.MapGet("/api/auth/passkey", (ClaimsPrincipal principal, UserAccountService accounts) =>
+{
+    var userId = GetUserId(principal);
+    if (userId is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    var passkeys = accounts.GetPasskeys(userId.Value);
+    return passkeys is null ? Results.NotFound() : Results.Ok(passkeys);
+}).RequireAuthorization();
+
+app.MapDelete("/api/auth/passkey/{credentialId}", (ClaimsPrincipal principal, string credentialId, UserAccountService accounts) =>
+{
+    var userId = GetUserId(principal);
+    if (userId is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    return accounts.RemovePasskey(userId.Value, credentialId) ? Results.NoContent() : Results.NotFound();
+}).RequireAuthorization();
+
+app.MapPost("/api/auth/passkey/login/options", (PasskeyLoginOptionsRequest request, UserAccountService accounts) =>
+{
+    var options = accounts.CreatePasskeyLoginOptions(request);
+    return Results.Ok(options);
+}).RequireRateLimiting("auth");
+
+app.MapPost("/api/auth/passkey/login/verify", (PasskeyLoginVerifyRequest request, UserAccountService accounts, SymmetricSecurityKey signingKey) =>
+{
+    var result = accounts.VerifyPasskeyLogin(request);
+    if (!result.IsSuccess || result.User is null)
+    {
+        if (result.IsLockedOut)
+        {
+            return Results.StatusCode(StatusCodes.Status423Locked);
+        }
+
+        return Results.Json(new { error = result.Error ?? "Passkey authentication failed." }, statusCode: StatusCodes.Status401Unauthorized);
+    }
+
+    var token = CreateAuthResponse(result.User, signingKey);
+    return Results.Ok(token);
+}).RequireRateLimiting("auth");
+
 app.MapGet("/api/users/me", (ClaimsPrincipal principal, UserAccountService accounts) =>
 {
     var userId = GetUserId(principal);

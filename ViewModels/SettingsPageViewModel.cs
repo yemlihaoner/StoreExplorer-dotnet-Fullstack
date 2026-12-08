@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StoreExplorer.Models;
 using StoreExplorer.Services;
@@ -11,20 +12,26 @@ namespace StoreExplorer.ViewModels;
 public sealed partial class SettingsPageViewModel : ObservableObject
 {
     private readonly UserApiService userApi = ServiceRegistry.UserApi;
+    private readonly AuthApiService authApi = ServiceRegistry.AuthApi;
     private readonly AuthSession session = ServiceRegistry.AuthSession;
 
     private string currentPassword = string.Empty;
     private string newPassword = string.Empty;
     private bool isBusy;
     private string statusMessage = "Change password from here.";
+    private string passkeyStatusMessage = "Register a passkey on this device for passwordless sign-in.";
 
     public SettingsPageViewModel()
     {
         session.SessionChanged += OnSessionChanged;
         ChangePasswordCommand = new AsyncRelayCommand(ChangePasswordAsync);
+        RegisterPasskeyCommand = new AsyncRelayCommand(RegisterPasskeyAsync);
+        RemovePasskeyCommand = new AsyncRelayCommand<PasskeySummaryDto?>(RemovePasskeyAsync);
         NavigateToLoginCommand = new AsyncRelayCommand(NavigateToLoginAsync);
         NavigateToSignUpCommand = new AsyncRelayCommand(NavigateToSignUpAsync);
     }
+
+    public ObservableCollection<PasskeySummaryDto> Passkeys { get; } = new();
 
     public string CurrentPassword
     {
@@ -50,7 +57,15 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         set => SetProperty(ref statusMessage, value);
     }
 
+    public string PasskeyStatusMessage
+    {
+        get => passkeyStatusMessage;
+        set => SetProperty(ref passkeyStatusMessage, value);
+    }
+
     public IAsyncRelayCommand ChangePasswordCommand { get; }
+    public IAsyncRelayCommand RegisterPasskeyCommand { get; }
+    public IAsyncRelayCommand<PasskeySummaryDto?> RemovePasskeyCommand { get; }
     public IAsyncRelayCommand NavigateToLoginCommand { get; }
     public IAsyncRelayCommand NavigateToSignUpCommand { get; }
 
@@ -107,6 +122,94 @@ public sealed partial class SettingsPageViewModel : ObservableObject
                 CurrentPassword = string.Empty;
                 NewPassword = string.Empty;
             }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task LoadPasskeysAsync()
+    {
+        if (!session.IsAuthenticated)
+        {
+            Passkeys.Clear();
+            PasskeyStatusMessage = "Sign in to register a passkey on this device.";
+            return;
+        }
+
+        try
+        {
+            var items = await authApi.GetPasskeysAsync();
+            Passkeys.Clear();
+            foreach (var item in items)
+            {
+                Passkeys.Add(item);
+            }
+
+            PasskeyStatusMessage = Passkeys.Count == 0
+                ? "No passkeys registered yet."
+                : $"{Passkeys.Count} passkey(s) registered.";
+        }
+        catch (Exception ex)
+        {
+            PasskeyStatusMessage = $"Unable to load passkeys: {ex.Message}";
+        }
+    }
+
+    public async Task RegisterPasskeyAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        if (!session.IsAuthenticated)
+        {
+            PasskeyStatusMessage = "Sign in first to register a passkey.";
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
+            var result = await authApi.RegisterPasskeyAsync();
+            PasskeyStatusMessage = result.Message;
+            if (result.IsSuccess)
+            {
+                await LoadPasskeysAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            PasskeyStatusMessage = $"Passkey registration failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task RemovePasskeyAsync(PasskeySummaryDto? passkey)
+    {
+        if (IsBusy || passkey is null)
+        {
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
+            var result = await authApi.DeletePasskeyAsync(passkey.CredentialId);
+            PasskeyStatusMessage = result.Message;
+            if (result.IsSuccess)
+            {
+                Passkeys.Remove(passkey);
+            }
+        }
+        catch (Exception ex)
+        {
+            PasskeyStatusMessage = $"Could not remove passkey: {ex.Message}";
         }
         finally
         {

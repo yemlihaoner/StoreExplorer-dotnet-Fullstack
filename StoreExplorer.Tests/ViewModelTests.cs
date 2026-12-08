@@ -189,4 +189,67 @@ public class ViewModelTests
         // Assert - Step 2 complete
         Assert.False(vm.HasGeneralError);
     }
+
+    [Fact]
+    public async Task LoginPageViewModel_LoginWithPasskeyCommand_Succeeds()
+    {
+        // Arrange
+        var authenticator = new InMemoryPasskeyAuthenticator();
+        ServiceRegistry.PasskeyAuthenticator = authenticator;
+        var credential = await authenticator.CreateCredentialAsync("passkey@example.com", "Test Device");
+
+        var challengeId = "challenge-123";
+        var challengeBase64 = Convert.ToBase64String(new byte[32]);
+        var responseBody = new AuthResponse(
+            "passkey_jwt_token",
+            DateTimeOffset.UtcNow.AddHours(1),
+            new UserSummaryDto(Guid.NewGuid(), "passkey@example.com", "passkeyuser"));
+
+        _httpHandler.SendAsyncFunc = req =>
+        {
+            if (req.RequestUri?.AbsolutePath == "/api/auth/passkey/login/options")
+            {
+                var options = new PasskeyLoginOptionsResponse(challengeId, challengeBase64, "storeexplorer.local", [credential.CredentialId]);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(options), Encoding.UTF8, "application/json")
+                });
+            }
+
+            if (req.RequestUri?.AbsolutePath == "/api/auth/passkey/login/verify")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(responseBody), Encoding.UTF8, "application/json")
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        };
+
+        var vm = new LoginPageViewModel();
+
+        // Act
+        await vm.LoginWithPasskeyAsync();
+
+        // Assert
+        Assert.False(vm.HasGeneralError);
+        Assert.Equal("passkey_jwt_token", _authSession.AccessToken);
+        Assert.Equal("passkeyuser", _authSession.User?.UserName);
+    }
+
+    [Fact]
+    public async Task LoginPageViewModel_LoginWithPasskeyCommand_WithoutLocalPasskey_SetsHelpfulError()
+    {
+        // Arrange
+        ServiceRegistry.PasskeyAuthenticator = new InMemoryPasskeyAuthenticator();
+        var vm = new LoginPageViewModel();
+
+        // Act
+        await vm.LoginWithPasskeyAsync();
+
+        // Assert
+        Assert.True(vm.HasGeneralError);
+        Assert.Contains("No passkey found", vm.GeneralError);
+    }
 }

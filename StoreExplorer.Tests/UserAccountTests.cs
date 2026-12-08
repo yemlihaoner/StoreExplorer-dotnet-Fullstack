@@ -201,4 +201,67 @@ public class UserAccountTests
         Assert.False(resetResult);
         Assert.Equal("Invalid or expired reset code.", error);
     }
+
+    [Fact]
+    public void Passkey_RegisterLoginReplayAndRemoval_WorksEndToEnd()
+    {
+        // Arrange
+        var signUp = new SignUpRequest("passkey@example.com", "passkeyuser", "StrongPassword123!");
+        var created = _accountService.TryCreateUser(signUp);
+        Assert.True(created.IsSuccess);
+        Assert.NotNull(created.User);
+        var userId = created.User.Id;
+
+        var authenticator = new StoreExplorer.Services.InMemoryPasskeyAuthenticator();
+        var credential = StoreExplorer.Services.InMemoryPasskeyAuthenticator.GenerateCredential(signUp.Email, "Test Mac");
+        var publicKeySpki = authenticator.ExportPublicKeySpkiBase64(credential);
+
+        // Act 1: Register passkey
+        var registerOptions = _accountService.CreatePasskeyRegistrationOptions(userId);
+        Assert.NotNull(registerOptions);
+        var registerSig = authenticator.SignChallenge(credential, registerOptions.ChallengeBase64);
+        var registerResult = _accountService.VerifyAndRegisterPasskey(
+            userId,
+            new PasskeyRegisterVerifyRequest(
+                credential.CredentialId,
+                credential.DeviceName,
+                publicKeySpki,
+                registerOptions.ChallengeId,
+                registerSig));
+
+        Assert.True(registerResult.IsSuccess);
+        Assert.NotNull(registerResult.Passkey);
+        Assert.Single(_accountService.GetPasskeys(userId)!);
+
+        // Act 2: Login with passkey
+        var loginOptions = _accountService.CreatePasskeyLoginOptions(new PasskeyLoginOptionsRequest(signUp.Email, null));
+        Assert.Contains(credential.CredentialId, loginOptions.AllowedCredentialIds);
+        var loginSig = authenticator.SignChallenge(credential, loginOptions.ChallengeBase64);
+
+        var loginResult = _accountService.VerifyPasskeyLogin(
+            new PasskeyLoginVerifyRequest(credential.CredentialId, loginOptions.ChallengeId, loginSig));
+        Assert.True(loginResult.IsSuccess);
+        Assert.Equal(userId, loginResult.User?.Id);
+
+        // Act 3: Replay of the exact same challenge must fail
+        var replayResult = _accountService.VerifyPasskeyLogin(
+            new PasskeyLoginVerifyRequest(credential.CredentialId, loginOptions.ChallengeId, loginSig));
+        Assert.False(replayResult.IsSuccess);
+
+        // Act 4: Tampered signature must fail
+        var freshOptions = _accountService.CreatePasskeyLoginOptions(new PasskeyLoginOptionsRequest(signUp.Email, null));
+        var badSigResult = _accountService.VerifyPasskeyLogin(
+            new PasskeyLoginVerifyRequest(credential.CredentialId, freshOptions.ChallengeId, Convert.ToBase64String(new byte[64])));
+        Assert.False(badSigResult.IsSuccess);
+
+        // Act 5: Remove passkey and verify login fails
+        Assert.True(_accountService.RemovePasskey(userId, credential.CredentialId));
+        Assert.Empty(_accountService.GetPasskeys(userId)!);
+
+        var postRemoveOptions = _accountService.CreatePasskeyLoginOptions(new PasskeyLoginOptionsRequest(signUp.Email, null));
+        var postRemoveSig = authenticator.SignChallenge(credential, postRemoveOptions.ChallengeBase64);
+        var postRemoveResult = _accountService.VerifyPasskeyLogin(
+            new PasskeyLoginVerifyRequest(credential.CredentialId, postRemoveOptions.ChallengeId, postRemoveSig));
+        Assert.False(postRemoveResult.IsSuccess);
+    }
 }

@@ -23,6 +23,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
     public LoginPageViewModel()
     {
         LoginCommand = new AsyncRelayCommand(LoginAsync);
+        LoginWithPasskeyCommand = new AsyncRelayCommand(LoginWithPasskeyAsync);
         NavigateToSignUpCommand = new AsyncRelayCommand(NavigateToSignUpAsync);
         NavigateToForgotPasswordCommand = new AsyncRelayCommand(NavigateToForgotPasswordAsync);
     }
@@ -144,6 +145,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
     }
 
     public IAsyncRelayCommand LoginCommand { get; }
+    public IAsyncRelayCommand LoginWithPasskeyCommand { get; }
     public IAsyncRelayCommand NavigateToSignUpCommand { get; }
     public IAsyncRelayCommand NavigateToForgotPasswordCommand { get; }
 
@@ -185,6 +187,46 @@ public sealed partial class LoginPageViewModel : ObservableObject
         catch (Exception ex)
         {
             GeneralError = $"An unexpected error occurred: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task LoginWithPasskeyAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        EmailError = string.Empty;
+        PasswordError = string.Empty;
+        GeneralError = string.Empty;
+
+        try
+        {
+            IsBusy = true;
+            StatusMessage = "Verifying passkey...";
+            var targetEmail = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim();
+            var result = await authApi.LoginWithPasskeyAsync(targetEmail);
+            if (result.IsSuccess)
+            {
+                StatusMessage = result.Message;
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.GoToAsync("..");
+                }
+            }
+            else
+            {
+                GeneralError = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            GeneralError = $"Passkey sign-in failed: {ex.Message}";
         }
         finally
         {

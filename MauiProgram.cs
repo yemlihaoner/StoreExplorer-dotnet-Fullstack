@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using StoreExplorer.Services;
 #if IOS || MACCATALYST
 using Microsoft.Maui.Handlers;
 using StoreExplorer.Handlers;
@@ -11,6 +12,8 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        ServiceRegistry.PasskeyAuthenticator = new MauiPasskeyAuthenticator();
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()

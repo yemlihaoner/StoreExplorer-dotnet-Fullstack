@@ -12,9 +12,10 @@ public partial class SettingsPage : ContentPage
         BindingContext = viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
         viewModel.RefreshState();
+        await viewModel.LoadPasskeysAsync();
     }
 }

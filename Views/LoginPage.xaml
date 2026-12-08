@@ -45,11 +45,27 @@
                         Margin="0,-2,0,0" />
             </VerticalStackLayout>
 
-            <Button Text="Login" Command="{Binding LoginCommand}" BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}" />
+            <Button Text="Login" Command="{Binding LoginCommand}" MinimumHeightRequest="44" BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}" />
+
+            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" VerticalOptions="Center" Margin="0,2">
+                <BoxView HeightRequest="1" VerticalOptions="Center" Color="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource Gray600}}" />
+                <Label Grid.Column="1" Text="or" FontSize="12" VerticalOptions="Center" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                <BoxView Grid.Column="2" HeightRequest="1" VerticalOptions="Center" Color="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource Gray600}}" />
+            </Grid>
+
+            <Button Text="Sign in with Passkey"
+                    Command="{Binding LoginWithPasskeyCommand}"
+                    MinimumHeightRequest="44"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource Gray900}}"
+                    BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                    BorderWidth="1.5"
+                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                    FontAttributes="Bold" />
+
             <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
             <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasGeneralError, Converter={StaticResource InverseBoolConverter}}" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
 
-            <Button Text="Create account" Command="{Binding NavigateToSignUpCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
+            <Button Text="Create account" Command="{Binding NavigateToSignUpCommand}" MinimumHeightRequest="44" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

@@ -29,6 +29,7 @@
     <Compile Include="..\Models\UserDtos.cs" Link="Linked\Models\UserDtos.cs" />
     <Compile Include="..\Models\StoreDtos.cs" Link="Linked\Models\StoreDtos.cs" />
     <Compile Include="..\Services\AuthApiService.cs" Link="Linked\Services\AuthApiService.cs" />
+    <Compile Include="..\Services\IPasskeyAuthenticator.cs" Link="Linked\Services\IPasskeyAuthenticator.cs" />
     <Compile Include="..\Services\AuthSession.cs" Link="Linked\Services\AuthSession.cs" />
     <Compile Include="..\Services\ApiConfiguration.cs" Link="Linked\Services\ApiConfiguration.cs" />
     <Compile Include="..\Services\ServiceRegistry.cs" Link="Linked\Services\ServiceRegistry.cs" />
