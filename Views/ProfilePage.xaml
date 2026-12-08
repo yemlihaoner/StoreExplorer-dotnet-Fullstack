@@ -3,47 +3,53 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="StoreExplorer.Views.ProfilePage"
              Title="Profile"
+             SafeAreaEdges="None"
              BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource OffBlack}}">
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="14">
-            <VerticalStackLayout IsVisible="{Binding IsAuthenticated}" Spacing="8">
-                <Label Text="Profile" FontSize="28" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
-                <Label Text="{Binding UserName}" FontSize="22" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" FontAttributes="Bold" />
-                <Label Text="{Binding Email}" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+    <RefreshView SafeAreaEdges="None"
+                 IsRefreshing="{Binding IsRefreshing}"
+                 Command="{Binding RefreshCommand}"
+                 RefreshColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}">
+        <ScrollView>
+            <VerticalStackLayout SafeAreaEdges="None" Padding="16" Spacing="14">
+                <VerticalStackLayout IsVisible="{Binding IsAuthenticated}" Spacing="10">
+                    <Label Text="Profile" FontSize="26" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
+                    <Label Text="{Binding UserName}" FontSize="22" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" FontAttributes="Bold" />
+                    <Label Text="{Binding Email}" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                    <Button Text="Favorites" Command="{Binding NavigateToFavoritesCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
-                    <Button Grid.Column="1" Text="Settings" Command="{Binding NavigateToSettingsCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
-                </Grid>
-                <Button Text="Logout" Command="{Binding LogoutCommand}" BackgroundColor="{AppThemeBinding Light={StaticResource Magenta}, Dark={StaticResource Gray950}}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Favorites" Command="{Binding NavigateToFavoritesCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="White" MinimumHeightRequest="44" />
+                        <Button Grid.Column="1" Text="Settings" Command="{Binding NavigateToSettingsCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="White" MinimumHeightRequest="44" />
+                    </Grid>
+                    <Button Text="Logout" Command="{Binding LogoutCommand}" BackgroundColor="{AppThemeBinding Light={StaticResource Magenta}, Dark={StaticResource Gray950}}" TextColor="White" MinimumHeightRequest="44" />
 
-                <Label Text="Recent Visits" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentVisits}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate>
-                            <Border StrokeShape="RoundRectangle 14" StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource Gray900}}" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource Black}}" Padding="10" Margin="0,0,0,8">
-                                <VerticalStackLayout Spacing="4">
-                                    <Label Text="{Binding StoreName}" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
-                                    <Label Text="{Binding Rating, StringFormat='Rating: {0}/5'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
-                                    <Label Text="{Binding Comment}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
-                                    <Label Text="{Binding VisitedAtUtc, StringFormat='Visited: {0:g} UTC'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
-                                </VerticalStackLayout>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
+                    <Label Text="Recent Visits" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentVisits}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border StrokeShape="RoundRectangle 14" StrokeThickness="1" Stroke="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource Gray900}}" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceElevated}, Dark={StaticResource Black}}" Padding="12" Margin="0,0,0,8">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{Binding StoreName}" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource PrimaryDarkText}, Dark={StaticResource White}}" />
+                                        <Label Text="{Binding Rating, StringFormat='Rating: {0}/5'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        <Label Text="{Binding Comment}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                                        <Label Text="{Binding VisitedAtUtc, StringFormat='Visited: {0:g} UTC'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
-            </VerticalStackLayout>
 
-            <VerticalStackLayout IsVisible="{Binding IsAuthenticated, Converter={StaticResource InverseBoolConverter}}" Spacing="12">
-                <Label Text="You are browsing as a guest." FontSize="16" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
-                <Label Text="Sign in to see your account, favorites and recent visits." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                    <Button Text="Login" Command="{Binding NavigateToLoginCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
-                    <Button Grid.Column="1" Text="Sign Up" Command="{Binding NavigateToSignUpCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource White}}" />
-                </Grid>
+                <VerticalStackLayout IsVisible="{Binding IsAuthenticated, Converter={StaticResource InverseBoolConverter}}" Spacing="12">
+                    <Label Text="You are browsing as a guest." FontSize="16" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                    <Label Text="Sign in to see your account, favorites and recent visits." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Login" Command="{Binding NavigateToLoginCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="White" MinimumHeightRequest="44" />
+                        <Button Grid.Column="1" Text="Sign Up" Command="{Binding NavigateToSignUpCommand}" BackgroundColor="{StaticResource SecondaryBrush}" TextColor="White" MinimumHeightRequest="44" />
+                    </Grid>
+                </VerticalStackLayout>
+                <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
+                <Label Text="{Binding StatusMessage}" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
             </VerticalStackLayout>
-            <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
-            <Label Text="{Binding StatusMessage}" TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray200}}" />
-        </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

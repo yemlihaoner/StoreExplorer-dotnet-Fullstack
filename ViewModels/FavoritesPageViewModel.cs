@@ -12,6 +12,7 @@ public sealed partial class FavoritesPageViewModel : ObservableObject
     private readonly AuthSession session = ServiceRegistry.AuthSession;
 
     private bool isBusy;
+    private bool isRefreshing;
     private string statusMessage = "Load favorites to view saved stores.";
 
     public FavoritesPageViewModel()
@@ -21,6 +22,7 @@ public sealed partial class FavoritesPageViewModel : ObservableObject
         OpenStoreDetailCommand = new AsyncRelayCommand<StoreDto?>(OpenStoreDetailAsync);
         NavigateToLoginCommand = new AsyncRelayCommand(NavigateToLoginAsync);
         NavigateToSignUpCommand = new AsyncRelayCommand(NavigateToSignUpAsync);
+        RefreshCommand = new AsyncRelayCommand(RefreshAsync);
     }
 
     public ObservableCollection<StoreDto> FavoriteStores { get; } = new();
@@ -29,6 +31,12 @@ public sealed partial class FavoritesPageViewModel : ObservableObject
     {
         get => isBusy;
         set => SetProperty(ref isBusy, value);
+    }
+
+    public bool IsRefreshing
+    {
+        get => isRefreshing;
+        set => SetProperty(ref isRefreshing, value);
     }
 
     public string StatusMessage
@@ -41,6 +49,19 @@ public sealed partial class FavoritesPageViewModel : ObservableObject
     public IAsyncRelayCommand<StoreDto?> OpenStoreDetailCommand { get; }
     public IAsyncRelayCommand NavigateToLoginCommand { get; }
     public IAsyncRelayCommand NavigateToSignUpCommand { get; }
+    public IAsyncRelayCommand RefreshCommand { get; }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
+    }
 
     public async Task LoadAsync()
     {
@@ -53,6 +74,7 @@ public sealed partial class FavoritesPageViewModel : ObservableObject
         {
             FavoriteStores.Clear();
             StatusMessage = "Sign in to view favorites.";
+            OnPropertyChanged(nameof(IsAuthenticated));
             return;
         }
 
@@ -67,12 +89,17 @@ public sealed partial class FavoritesPageViewModel : ObservableObject
             }
 
             StatusMessage = FavoriteStores.Count == 0
-                ? "No favorites yet. Save stores from the home page."
+                ? "No favorites yet. Save stores from the Explore tab."
                 : $"Loaded {FavoriteStores.Count} favorite stores.";
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = $"Unable to load favorites: {exception.Message}";
         }
         finally
         {
             IsBusy = false;
+            OnPropertyChanged(nameof(IsAuthenticated));
         }
     }
 

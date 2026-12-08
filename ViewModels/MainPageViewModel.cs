@@ -15,6 +15,7 @@ public sealed partial class MainPageViewModel : ObservableObject
     private readonly AuthSession authSession = ServiceRegistry.AuthSession;
 
     private bool isBusy;
+    private bool isRefreshing;
     private string statusMessage = "Loading stores...";
     private Location? currentLocation;
 
@@ -27,12 +28,19 @@ public sealed partial class MainPageViewModel : ObservableObject
         LoginCommand = new AsyncRelayCommand(NavigateToLoginAsync);
         SignUpCommand = new AsyncRelayCommand(NavigateToSignUpAsync);
         ProfileCommand = new AsyncRelayCommand(NavigateToProfileAsync);
+        RefreshCommand = new AsyncRelayCommand(RefreshAsync);
     }
 
     public bool IsBusy
     {
         get => isBusy;
         set => SetProperty(ref isBusy, value);
+    }
+
+    public bool IsRefreshing
+    {
+        get => isRefreshing;
+        set => SetProperty(ref isRefreshing, value);
     }
 
     public string StatusMessage
@@ -56,11 +64,51 @@ public sealed partial class MainPageViewModel : ObservableObject
     public IAsyncRelayCommand LoginCommand { get; }
     public IAsyncRelayCommand SignUpCommand { get; }
     public IAsyncRelayCommand ProfileCommand { get; }
+    public IAsyncRelayCommand RefreshCommand { get; }
 
     private async void OnSessionChanged(object? sender, EventArgs e)
     {
         OnPropertyChanged(nameof(IsAuthenticated));
-        await RefreshFavoriteStatesAsync();
+        try
+        {
+            await RefreshFavoriteStatesAsync();
+        }
+        catch
+        {
+            // Ignore transient refresh failures triggered during session updates.
+        }
+    }
+
+    public async Task EnsureLoadedAsync()
+    {
+        OnPropertyChanged(nameof(IsAuthenticated));
+
+        if (NearbyStores.Count == 0)
+        {
+            await LoadAsync();
+            return;
+        }
+
+        try
+        {
+            await RefreshFavoriteStatesAsync();
+        }
+        catch
+        {
+            // Keep existing list visible when returning to the tab if refresh fails.
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
     }
 
     public async Task LoadAsync()

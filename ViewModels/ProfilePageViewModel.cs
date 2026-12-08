@@ -13,6 +13,7 @@ public sealed partial class ProfilePageViewModel : ObservableObject
     private readonly UserApiService userApi = ServiceRegistry.UserApi;
 
     private bool isBusy;
+    private bool isRefreshing;
     private string statusMessage = "Load your profile to view favorites and recent visits.";
     private string userName = "Guest";
     private string email = "Not signed in";
@@ -25,6 +26,7 @@ public sealed partial class ProfilePageViewModel : ObservableObject
         NavigateToLoginCommand = new AsyncRelayCommand(NavigateToLoginAsync);
         NavigateToSignUpCommand = new AsyncRelayCommand(NavigateToSignUpAsync);
         LogoutCommand = new RelayCommand(Logout);
+        RefreshCommand = new AsyncRelayCommand(RefreshAsync);
     }
 
     public ObservableCollection<UserVisitDto> RecentVisits { get; } = new();
@@ -33,6 +35,12 @@ public sealed partial class ProfilePageViewModel : ObservableObject
     {
         get => isBusy;
         set => SetProperty(ref isBusy, value);
+    }
+
+    public bool IsRefreshing
+    {
+        get => isRefreshing;
+        set => SetProperty(ref isRefreshing, value);
     }
 
     public string StatusMessage
@@ -60,10 +68,23 @@ public sealed partial class ProfilePageViewModel : ObservableObject
     public IAsyncRelayCommand NavigateToLoginCommand { get; }
     public IAsyncRelayCommand NavigateToSignUpCommand { get; }
     public IRelayCommand LogoutCommand { get; }
+    public IAsyncRelayCommand RefreshCommand { get; }
 
     private void OnSessionChanged(object? sender, EventArgs e)
     {
         OnPropertyChanged(nameof(IsAuthenticated));
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
     }
 
     public async Task LoadAsync()
@@ -106,6 +127,10 @@ public sealed partial class ProfilePageViewModel : ObservableObject
                 ? "No recent visits yet. Leave a review from a store detail card."
                 : $"Loaded {profile.RecentVisits.Count} recent visits.";
         }
+        catch (Exception exception)
+        {
+            StatusMessage = $"Unable to load profile: {exception.Message}";
+        }
         finally
         {
             IsBusy = false;
@@ -125,12 +150,12 @@ public sealed partial class ProfilePageViewModel : ObservableObject
 
     private static async Task NavigateToFavoritesAsync()
     {
-        await Shell.Current.GoToAsync(nameof(FavoritesPage));
+        await Shell.Current.GoToAsync("//FavoritesPage");
     }
 
     private static async Task NavigateToSettingsAsync()
     {
-        await Shell.Current.GoToAsync(nameof(SettingsPage));
+        await Shell.Current.GoToAsync("//SettingsPage");
     }
 
     private static async Task NavigateToLoginAsync()
